@@ -1,0 +1,16 @@
+{
+  "rows": 303,
+  "train": 242,
+  "test": 61,
+  "positive": 139,
+  "negative": 164,
+  "missing": 6,
+  "best": "Logistic Regression",
+  "cv_auc": {
+    "Logistic Regression": 0.9064947130164521,
+    "Decision Tree": 0.7663696609348782,
+    "Random Forest": 0.8988305575262097,
+    "Gradient Boosting": 0.8699548438678872,
+    "XGBoost": 0.8847882391360653
+  }
+}
