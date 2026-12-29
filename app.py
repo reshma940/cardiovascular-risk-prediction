@@ -22,6 +22,10 @@ def _stretch_width_options(widget):
     return {"use_container_width": True}
 
 
+def navigate_to(page_name):
+    st.session_state["main_navigation"] = page_name
+
+
 # --------------------------------------------------
 # PAGE CONFIGURATION
 # --------------------------------------------------
@@ -54,17 +58,29 @@ html, body, [class*="css"] {
 }
 
 .stApp {
-    background: #07111c;
+    background:
+        radial-gradient(ellipse at 70% 0%, rgba(12, 104, 112, 0.18), transparent 36%),
+        #07111c;
+}
+
+[data-testid="stAppViewContainer"],
+[data-testid="stHeader"] {
+    background: transparent;
+}
+
+[data-testid="stHeader"] {
+    height: 3rem;
 }
 
 .block-container {
-    padding-top: 1.5rem;
-    padding-bottom: 3rem;
-    max-width: 1450px;
+    padding-top: 2rem;
+    padding-bottom: 4rem;
+    max-width: 1360px;
 }
 
 [data-testid="stSidebar"] {
-    background: #0a1725;
+    background: linear-gradient(180deg, #0b1c2b 0%, #081521 100%);
+    border-right: 1px solid #193247;
 }
 
 [data-testid="stSidebar"] * {
@@ -72,15 +88,31 @@ html, body, [class*="css"] {
 }
 
 [data-testid="stSidebar"] .stRadio label {
-    font-size: 15px;
-    font-weight: 500;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
+    color: #94aabd;
+}
+
+[data-testid="stSidebar"] [role="radiogroup"] label {
+    border-radius: 9px;
+    padding: 0.35rem 0.55rem;
+    transition: background 160ms ease, color 160ms ease;
+}
+
+[data-testid="stSidebar"] [role="radiogroup"] label:hover {
+    background: #102a3a;
+    color: #57ddd5 !important;
 }
 
 .main-title {
-    font-size: 34px;
+    font-size: clamp(2rem, 3vw, 2.65rem);
     font-weight: 800;
     color: #eaf5fb;
-    margin-bottom: 5px;
+    letter-spacing: -0.035em;
+    margin-bottom: 0.4rem;
 }
 
 .subtitle {
@@ -90,19 +122,27 @@ html, body, [class*="css"] {
 }
 
 .section-title {
-    font-size: 23px;
+    font-size: 1.25rem;
     font-weight: 700;
-    color: #53d9d2;
-    margin-top: 15px;
+    color: #e7f2f8;
+    letter-spacing: -0.02em;
+    margin-top: 1rem;
+    margin-bottom: 0.25rem;
 }
 
 .info-card {
-    background: #0d1d2b;
-    padding: 22px;
-    border-radius: 14px;
-    border: 1px solid #1b3548;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.16);
-    min-height: 125px;
+    background: linear-gradient(145deg, #0e2232, #0b1926);
+    padding: 20px 22px;
+    border-radius: 16px;
+    border: 1px solid #1b394b;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
+    min-height: 116px;
+    transition: transform 160ms ease, border-color 160ms ease;
+}
+
+.info-card:hover {
+    transform: translateY(-2px);
+    border-color: #287e83;
 }
 
 .card-label {
@@ -112,7 +152,7 @@ html, body, [class*="css"] {
 }
 
 .card-value {
-    color: #53d9d2;
+    color: #59e0d6;
     font-size: 26px;
     font-weight: 800;
     margin-top: 10px;
@@ -123,42 +163,184 @@ html, body, [class*="css"] {
     font-size: 12px;
 }
 
-div.stButton > button,
-div.stFormSubmitButton > button {
-    background: #087f82;
-    color: #ffffff;
-    border: none;
-    border-radius: 9px;
-    font-weight: 700;
-    padding: 10px 24px;
+.hero-panel {
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(230px, 0.65fr);
+    gap: 1.5rem;
+    align-items: center;
+    padding: clamp(1.5rem, 4vw, 3.25rem);
+    margin: 0.4rem 0 1.6rem;
+    min-height: 255px;
+    border: 1px solid #1a4854;
+    border-radius: 24px;
+    background:
+        radial-gradient(ellipse at 85% 50%, rgba(19, 151, 145, 0.24), transparent 42%),
+        linear-gradient(120deg, #0d1e2c 4%, #102b38 100%);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
 }
 
+.hero-kicker {
+    color: #63ded5;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+}
+
+.hero-heading {
+    max-width: 720px;
+    color: #f0f7fb;
+    font-size: clamp(2.1rem, 4.2vw, 3.6rem);
+    font-weight: 800;
+    letter-spacing: -0.055em;
+    line-height: 1.04;
+    margin: 0.8rem 0;
+}
+
+.hero-heading span {
+    color: #58d9d1;
+}
+
+.hero-copy {
+    max-width: 620px;
+    color: #b1c4d2;
+    font-size: 1rem;
+    line-height: 1.65;
+    margin: 0;
+}
+
+.hero-pulse {
+    width: 100%;
+    max-width: 330px;
+    justify-self: end;
+    filter: drop-shadow(0 0 12px rgba(67, 225, 214, 0.3));
+}
+
+.feature-card {
+    height: 100%;
+    min-height: 185px;
+    padding: 1.15rem 1.2rem 1rem;
+    border-radius: 16px;
+    border: 1px solid #1b3548;
+    background: linear-gradient(145deg, #0e1e2c, #0a1723);
+    transition: transform 160ms ease, border-color 160ms ease;
+}
+
+.feature-card:hover {
+    transform: translateY(-3px);
+    border-color: #287e83;
+}
+
+.feature-kicker {
+    color: #56d9d0;
+    font-size: 0.69rem;
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+}
+
+.feature-title {
+    color: #ecf5f9;
+    font-size: 1.08rem;
+    font-weight: 700;
+    margin: 0.6rem 0 0.35rem;
+}
+
+.feature-copy {
+    min-height: 3.4rem;
+    color: #9eb3c3;
+    font-size: 0.88rem;
+    line-height: 1.5;
+}
+
+.stButton > button,
+div.stButton > button,
+div.stFormSubmitButton > button {
+    background: linear-gradient(110deg, #0a8c8b, #0b777e);
+    color: #ffffff;
+    border: 1px solid #1b9b9a;
+    border-radius: 10px;
+    font-weight: 700;
+    min-height: 2.65rem;
+    padding: 0.55rem 1.1rem;
+    transition: filter 150ms ease, transform 150ms ease;
+}
+
+.stButton > button:hover,
 div.stButton > button:hover,
 div.stFormSubmitButton > button:hover {
-    background: #0aa7a3;
-    color: white;
+    filter: brightness(1.15);
+    border-color: #54d9d1;
+    color: #ffffff;
+    transform: translateY(-1px);
 }
 
 div[data-testid="stMetric"] {
-    background: #0d1d2b;
-    border: 1px solid #1b3548;
-    padding: 18px;
-    border-radius: 12px;
+    background: linear-gradient(145deg, #102333, #0b1926);
+    border: 1px solid #1c3a4d;
+    padding: 16px 18px;
+    border-radius: 15px;
+}
+
+div[data-testid="stMetricLabel"] {
+    color: #a4b8c8;
+}
+
+div[data-testid="stMetricValue"] {
+    color: #68ded5;
 }
 
 div[data-testid="stForm"] {
-    background: #0d1d2b;
-    padding: 22px;
-    border-radius: 14px;
-    border: 1px solid #1b3548;
+    background: linear-gradient(145deg, #0e1e2c, #0b1926);
+    padding: clamp(1rem, 2vw, 1.5rem);
+    border-radius: 18px;
+    border: 1px solid #1b394b;
+}
+
+[data-testid="stVerticalBlockBorderWrapper"] {
+    border-color: #1b3548;
+    border-radius: 15px;
+    background: rgba(13, 29, 43, 0.55);
+}
+
+[data-baseweb="select"] > div,
+[data-testid="stNumberInput"] input {
+    background-color: #102333;
+    border-color: #284356;
+    color: #e7eef6;
+}
+
+[data-testid="stProgressBar"] > div > div {
+    background: linear-gradient(90deg, #17aaa4, #68ded5);
+}
+
+[data-testid="stAlert"] {
+    border: 1px solid #284456;
+    border-radius: 13px;
+    background: #0e2030;
 }
 
 [data-testid="stDataFrame"], [data-testid="stTable"] {
     background: #0d1d2b;
+    border: 1px solid #1b3548;
+    border-radius: 12px;
 }
 
 .stCaption, [data-testid="stCaptionContainer"] {
     color: #a4b7c8;
+}
+
+@media (max-width: 760px) {
+    .hero-panel {
+        grid-template-columns: 1fr;
+    }
+
+    .hero-pulse {
+        max-width: 230px;
+        justify-self: start;
+    }
 }
 
 </style>
@@ -187,7 +369,8 @@ with st.sidebar:
             "Cardiovascular Education",
             "About Project"
         ],
-        label_visibility="visible"
+        label_visibility="visible",
+        key="main_navigation",
     )
 
     st.divider()
@@ -444,88 +627,99 @@ def render_cardiovascular_education():
 if page == "Dashboard":
 
     st.markdown(
-        '<div class="main-title">Cardiovascular AI Dashboard</div>',
+        """
+        <section class="hero-panel">
+          <div>
+            <div class="hero-kicker">CARDIOX AI · RESEARCH DASHBOARD</div>
+            <h1 class="hero-heading">See the signal.<br><span>Understand the model.</span></h1>
+            <p class="hero-copy">
+              Explore cardiovascular dataset patterns, inspect transparent model outputs,
+              and learn the clinical concepts behind the research.
+            </p>
+          </div>
+          <div class="hero-pulse" aria-hidden="true">
+            <svg viewBox="0 0 360 150" role="presentation">
+              <defs>
+                <linearGradient id="pulseGlow" x1="0" x2="1">
+                  <stop offset="0%" stop-color="#1b898e"/>
+                  <stop offset="55%" stop-color="#6ce2d7"/>
+                  <stop offset="100%" stop-color="#d65d6b"/>
+                </linearGradient>
+              </defs>
+              <path d="M4 78 H75 L96 78 L111 54 L129 106 L151 25 L174 91
+                       L190 68 L207 78 H356"
+                    fill="none" stroke="url(#pulseGlow)" stroke-width="4"
+                    stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="151" cy="25" r="6" fill="#6ce2d7"/>
+            </svg>
+          </div>
+        </section>
+        """,
         unsafe_allow_html=True
     )
 
-    st.markdown(
-        '<div class="subtitle">'
-        'Explainable Ensemble Learning for Early Detection of Cardiovascular Risk'
-        '</div>',
-        unsafe_allow_html=True
+    overview = st.columns(3)
+    with overview[0]:
+        st.metric("Dataset records", info.get("rows", "Unavailable"))
+    with overview[1]:
+        st.metric("Model input features", len(C.FEATURES))
+    with overview[2]:
+        st.metric("Selected model", info.get("best", "Unavailable"))
+
+    st.markdown('<div class="section-title">Explore the research suite</div>', unsafe_allow_html=True)
+    st.caption("Choose a workspace below or use the navigation menu.")
+
+    feature_cards = (
+        (
+            "01 / MODEL OUTPUT",
+            "Risk prediction",
+            "Run the existing ensemble model, review configurable output bands, inspect SHAP factors, and play a spoken explanation.",
+            "Risk Prediction",
+        ),
+        (
+            "02 / DATA EXPLORATION",
+            "Dataset intelligence",
+            "Inspect actual records, missing values, class balance, feature distributions, relationships, and correlations.",
+            "Dataset Intelligence",
+        ),
+        (
+            "03 / HEART HEALTH",
+            "Precautions & awareness",
+            "Read general prevention information and distinguish routine consultation from possible emergency warning signs.",
+            "Precautions & Awareness",
+        ),
+        (
+            "04 / LEARN",
+            "Cardiovascular education",
+            "Explore accessible explanations of risk factors, atherosclerosis, coronary disease, and possible complications.",
+            "Cardiovascular Education",
+        ),
+        (
+            "05 / EVALUATION",
+            "Model performance",
+            "Review the existing model metrics, ROC curves, confusion matrices, and evaluation reports.",
+            "Model Performance",
+        ),
     )
+    card_columns = st.columns(3)
+    for index, (kicker, title, description, destination) in enumerate(feature_cards):
+        with card_columns[index % 3]:
+            with st.container(border=True):
+                st.markdown(
+                    f'<div class="feature-kicker">{kicker}</div>'
+                    f'<div class="feature-title">{title}</div>'
+                    f'<div class="feature-copy">{description}</div>',
+                    unsafe_allow_html=True,
+                )
+                st.button(
+                    f"Open {title}",
+                    key=f"home_{index}",
+                    on_click=navigate_to,
+                    args=(destination,),
+                    **_stretch_width_options(st.button),
+                )
 
-    st.markdown("### Welcome to CardioXAI")
-
-    st.write(
-        "An academic machine learning research application "
-        "designed to analyse cardiovascular-related health attributes, "
-        "compare predictive models and explain their predictions using SHAP."
-    )
-
-    st.divider()
-
-    section_heading("Project Overview")
-
-    a, b, c = st.columns(3)
-
-    with a:
-        metric_card(
-            "Dataset Records",
-            str(info.get("rows", "Unavailable")),
-            "Available dataset observations"
-        )
-
-    with b:
-        metric_card(
-            "Input Features",
-            str(len(C.FEATURES)),
-            "Features used by the trained model"
-        )
-
-    with c:
-        metric_card(
-            "Selected Model",
-            str(info.get("best", "Unavailable")),
-            "Best model according to training evaluation"
-        )
-
-    st.write("")
-
-    section_heading("What can you do?")
-
-    col1, col2 = st.columns(2)
-
-    with col1:
-        with st.container(border=True):
-            st.markdown("### 🩺 Cardiovascular Risk Prediction")
-            st.write(
-                "Enter available health attributes and "
-                "obtain a model-generated research prediction."
-            )
-
-        with st.container(border=True):
-            st.markdown("### 📊 Model Performance")
-            st.write(
-                "Explore classification metrics, ROC curves "
-                "and confusion matrices."
-            )
-
-    with col2:
-        with st.container(border=True):
-            st.markdown("### 🧠 Explainable AI")
-            st.write(
-                "Understand how individual input features "
-                "influence the model's prediction using SHAP."
-            )
-
-        with st.container(border=True):
-            st.markdown("### 📁 Dataset Analysis")
-            st.write(
-                "Explore dataset features and class distribution."
-            )
-
-    st.info(DISCLAIMER)
+    st.caption(DISCLAIMER)
 
 
 # --------------------------------------------------
