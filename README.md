@@ -1,6 +1,15 @@
 # Explainable Ensemble Learning for Cardiovascular Risk
 Academic research prototype. **Not for medical diagnosis.**
 
+## Dashboard features
+The Streamlit dashboard includes model-output risk bands (configured in `config.py`),
+per-input SHAP explanations with optional browser speech, a dataset intelligence view
+computed from `data/heart.csv`, and general cardiovascular awareness and education.
+The model-output bands are academic thresholds, not clinical risk thresholds. Speech
+uses the browser's built-in speech synthesis and requires an explicit Play action.
+Education pages are not personalized medical advice; seek emergency care for possible
+emergency symptoms.
+
 ## Run (Python 3.11 or 3.12, internet needed on first run)
     python -m venv .venv
     source .venv/bin/activate        # Windows: .venv\Scripts\activate

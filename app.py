@@ -1,12 +1,25 @@
-
+import inspect
 import json
 import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
 import config as C
-
+from cardiovascular_education import (
+    DISEASE_EDUCATION,
+    EMERGENCY_SIGNS,
+    PRECAUTION_TOPICS,
+    ROUTINE_CARE,
+)
+from dataset_intelligence import describe_dataset, load_dataset
 from src.explainability import explain
 from src.prediction import predict
+from voice_assistant import render_voice_assistant
+
+
+def _stretch_width_options(widget):
+    if "width" in inspect.signature(widget).parameters:
+        return {"width": "stretch"}
+    return {"use_container_width": True}
 
 
 # --------------------------------------------------
@@ -37,24 +50,25 @@ st.markdown("""
 
 html, body, [class*="css"] {
     font-family: 'Inter', sans-serif;
+    color: #e7eef6;
 }
 
 .stApp {
-    background: #f4f7fb;
+    background: #07111c;
 }
 
 .block-container {
-    padding-top: 2rem;
+    padding-top: 1.5rem;
     padding-bottom: 3rem;
     max-width: 1450px;
 }
 
 [data-testid="stSidebar"] {
-    background: #10243a;
+    background: #0a1725;
 }
 
 [data-testid="stSidebar"] * {
-    color: #ffffff !important;
+    color: #e7eef6 !important;
 }
 
 [data-testid="stSidebar"] .stRadio label {
@@ -65,12 +79,12 @@ html, body, [class*="css"] {
 .main-title {
     font-size: 34px;
     font-weight: 800;
-    color: #142c45;
+    color: #eaf5fb;
     margin-bottom: 5px;
 }
 
 .subtitle {
-    color: #718096;
+    color: #9cb2c4;
     font-size: 15px;
     margin-bottom: 25px;
 }
@@ -78,41 +92,41 @@ html, body, [class*="css"] {
 .section-title {
     font-size: 23px;
     font-weight: 700;
-    color: #18344e;
+    color: #53d9d2;
     margin-top: 15px;
 }
 
 .info-card {
-    background: white;
+    background: #0d1d2b;
     padding: 22px;
     border-radius: 14px;
-    border: 1px solid #e4ebf3;
-    box-shadow: 0 3px 12px rgba(20,44,69,0.04);
+    border: 1px solid #1b3548;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.16);
     min-height: 125px;
 }
 
 .card-label {
-    color: #718096;
+    color: #9cb2c4;
     font-size: 13px;
     font-weight: 600;
 }
 
 .card-value {
-    color: #15334e;
+    color: #53d9d2;
     font-size: 26px;
     font-weight: 800;
     margin-top: 10px;
 }
 
 .card-description {
-    color: #8493a5;
+    color: #9cb2c4;
     font-size: 12px;
 }
 
 div.stButton > button,
 div.stFormSubmitButton > button {
-    background: #087e8b;
-    color: white;
+    background: #087f82;
+    color: #ffffff;
     border: none;
     border-radius: 9px;
     font-weight: 700;
@@ -121,22 +135,30 @@ div.stFormSubmitButton > button {
 
 div.stButton > button:hover,
 div.stFormSubmitButton > button:hover {
-    background: #066572;
+    background: #0aa7a3;
     color: white;
 }
 
 div[data-testid="stMetric"] {
-    background: white;
-    border: 1px solid #e4ebf3;
+    background: #0d1d2b;
+    border: 1px solid #1b3548;
     padding: 18px;
     border-radius: 12px;
 }
 
 div[data-testid="stForm"] {
-    background: white;
+    background: #0d1d2b;
     padding: 22px;
     border-radius: 14px;
-    border: 1px solid #e4ebf3;
+    border: 1px solid #1b3548;
+}
+
+[data-testid="stDataFrame"], [data-testid="stTable"] {
+    background: #0d1d2b;
+}
+
+.stCaption, [data-testid="stCaptionContainer"] {
+    color: #a4b7c8;
 }
 
 </style>
@@ -158,9 +180,11 @@ with st.sidebar:
         "MAIN MENU",
         [
             "Dashboard",
-            "Dataset Information",
+            "Dataset Intelligence",
             "Risk Prediction",
             "Model Performance",
+            "Precautions & Awareness",
+            "Cardiovascular Education",
             "About Project"
         ],
         label_visibility="visible"
@@ -186,16 +210,22 @@ if not (C.MODELS / "best.joblib").exists():
     st.info("Please run: python -m src.train")
     st.stop()
 
-info = json.loads(
-    (C.RESULTS / "summary.json").read_text()
-)
+summary_path = C.RESULTS / "summary.json"
+if summary_path.exists():
+    try:
+        info = json.loads(summary_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        st.error(f"Could not read the model summary file: {error}")
+        st.stop()
+else:
+    info = {}
 
 
 def show_image(name):
     path = C.RESULTS / name
 
     if path.exists():
-        st.image(str(path), use_container_width=True)
+        st.image(str(path), **_stretch_width_options(st.image))
 
 
 def section_heading(title, description=None):
@@ -219,6 +249,192 @@ def metric_card(label, value, description):
         """,
         unsafe_allow_html=True
     )
+
+
+def render_dataset_intelligence():
+    section_heading(
+        "Dataset Intelligence",
+        "All counts and charts below are calculated from the configured CSV file."
+    )
+    try:
+        dataframe = load_dataset(C.DATA)
+    except (FileNotFoundError, OSError, pd.errors.ParserError, UnicodeError) as error:
+        st.error(f"Unable to load the dataset: {error}")
+        return
+
+    details = describe_dataset(dataframe, C.DATASET_TARGET_COLUMN)
+    first, second, third, fourth = st.columns(4)
+    with first:
+        metric_card("Records", str(details["records"]), "Rows in the dataset file")
+    with second:
+        metric_card("Features", str(details["feature_count"]), "Columns excluding the target")
+    with third:
+        metric_card("Missing values", str(details["missing_values"]), "Observed blank or '?' values")
+    with fourth:
+        metric_card("Duplicate rows", str(details["duplicate_records"]), "Exact duplicate records")
+
+    st.divider()
+    section_heading("Columns and data types")
+    schema = pd.DataFrame({
+        "Column": dataframe.columns,
+        "Description": [
+            C.LABELS.get(column, "Target label" if column == C.DATASET_TARGET_COLUMN else "Observed dataset field")
+            for column in dataframe.columns
+        ],
+        "Data type": [str(dataframe[column].dtype) for column in dataframe.columns],
+        "Missing values": [int(dataframe[column].isna().sum()) for column in dataframe.columns],
+    })
+    st.dataframe(
+        schema,
+        **_stretch_width_options(st.dataframe),
+        hide_index=True,
+    )
+
+    target = C.DATASET_TARGET_COLUMN
+    if not details["target_available"]:
+        st.warning(
+            f"Target column '{target}' is not present. Available columns: "
+            f"{', '.join(map(str, dataframe.columns)) or 'none'}. "
+            "Target distribution and model-class charts are unavailable."
+        )
+    else:
+        target_col, class_col = st.columns(2)
+        with target_col:
+            section_heading("Observed target distribution")
+            counts = dataframe[target].value_counts(dropna=False).sort_index()
+            st.bar_chart(counts, color="#42d7d0")
+        with class_col:
+            section_heading("Model class distribution")
+            target_values = pd.to_numeric(dataframe[target], errors="coerce")
+            if target == "num" and target_values.notna().any():
+                classes = target_values.dropna().gt(0).map(
+                    {False: "No disease label", True: "Disease label"}
+                ).value_counts().reindex(["No disease label", "Disease label"], fill_value=0)
+                st.bar_chart(classes, color="#e65b6a")
+                st.caption("Matches the existing training target: num > 0 is labeled disease.")
+            else:
+                st.bar_chart(counts, color="#e65b6a")
+                st.caption("Showing the target labels exactly as stored in the dataset.")
+
+    st.divider()
+    section_heading("Feature distributions")
+    features = [column for column in dataframe.columns if column != target]
+    if not features:
+        st.info("No feature columns are available to chart.")
+    else:
+        selected = st.selectbox("Choose a feature", features, key="dataset_feature")
+        values = dataframe[selected].dropna()
+        if values.empty:
+            st.info(f"No non-missing values are available for '{selected}'.")
+        else:
+            fig, ax = plt.subplots(figsize=(9, 4))
+            if pd.api.types.is_numeric_dtype(values):
+                ax.hist(values, bins=min(24, max(5, values.nunique())), color="#35c9c1", edgecolor="#07111c")
+                ax.set_ylabel("Records")
+            else:
+                values.astype(str).value_counts().head(20).sort_values().plot.barh(
+                    ax=ax, color="#35c9c1"
+                )
+                ax.set_xlabel("Records")
+            ax.set_title(f"Observed distribution: {selected}", color="#eaf5fb")
+            ax.set_facecolor("#0d1d2b")
+            fig.patch.set_facecolor("#0d1d2b")
+            ax.tick_params(colors="#b9c9d6")
+            for spine in ax.spines.values():
+                spine.set_color("#355064")
+            st.pyplot(fig, **_stretch_width_options(st.pyplot))
+            plt.close(fig)
+
+    st.divider()
+    section_heading("Feature relationships")
+    numeric = dataframe.select_dtypes(include="number")
+    numeric = numeric.loc[:, numeric.nunique(dropna=True) > 1]
+    if len(numeric.columns) < 2:
+        st.info("At least two varying numeric columns are required for relationship charts.")
+    else:
+        x_col, y_col = st.columns(2)
+        with x_col:
+            x_feature = st.selectbox("X-axis feature", numeric.columns, key="relationship_x")
+        with y_col:
+            y_options = [column for column in numeric.columns if column != x_feature]
+            y_feature = st.selectbox("Y-axis feature", y_options, key="relationship_y")
+        chart_data = numeric[[x_feature, y_feature]].dropna()
+        if chart_data.empty:
+            st.info("There are no complete rows for the selected feature pair.")
+        else:
+            fig, ax = plt.subplots(figsize=(9, 4))
+            ax.scatter(chart_data[x_feature], chart_data[y_feature], alpha=0.65, color="#35c9c1")
+            ax.set_xlabel(x_feature, color="#dce8f1")
+            ax.set_ylabel(y_feature, color="#dce8f1")
+            ax.set_facecolor("#0d1d2b")
+            fig.patch.set_facecolor("#0d1d2b")
+            ax.tick_params(colors="#b9c9d6")
+            st.pyplot(fig, **_stretch_width_options(st.pyplot))
+            plt.close(fig)
+
+    st.divider()
+    section_heading("Numeric summary statistics")
+    numeric_summary = details["numeric_summary"]
+    if numeric_summary.empty:
+        st.info("No numeric columns are available for summary statistics.")
+    else:
+        st.dataframe(
+            numeric_summary,
+            **_stretch_width_options(st.dataframe),
+        )
+
+    section_heading("Correlation heatmap")
+    correlation = numeric.corr()
+    if correlation.empty:
+        st.info("No numeric feature pairs are available for correlation analysis.")
+    else:
+        fig, ax = plt.subplots(figsize=(max(7, len(correlation.columns) * 0.65), 6))
+        image = ax.imshow(correlation, cmap="coolwarm", vmin=-1, vmax=1)
+        ax.set_xticks(range(len(correlation.columns)), correlation.columns, rotation=45, ha="right")
+        ax.set_yticks(range(len(correlation.index)), correlation.index)
+        ax.tick_params(colors="#b9c9d6")
+        fig.colorbar(image, ax=ax, label="Correlation")
+        fig.patch.set_facecolor("#0d1d2b")
+        st.pyplot(fig, **_stretch_width_options(st.pyplot))
+        plt.close(fig)
+
+
+def render_precautions():
+    section_heading("Heart-health awareness")
+    st.caption(
+        "General education only—not personal medical advice, diagnosis, or treatment."
+    )
+    for title, description in PRECAUTION_TOPICS:
+        with st.container(border=True):
+            st.markdown(f"### {title}")
+            st.write(description)
+
+    routine_col, emergency_col = st.columns(2)
+    with routine_col:
+        st.info(f"**Routine consultation**\n\n{ROUTINE_CARE}")
+    with emergency_col:
+        st.error(f"**Possible emergency**\n\n{EMERGENCY_SIGNS}")
+
+
+def render_cardiovascular_education():
+    section_heading(
+        "Cardiovascular concepts",
+        "These cards describe general educational concepts, not stages produced by this model."
+    )
+    st.warning(
+        "The machine-learning model does not identify cardiovascular disease stages, "
+        "predict progression, or determine whether an individual has a condition."
+    )
+    for index in range(0, len(DISEASE_EDUCATION), 2):
+        columns = st.columns(2)
+        for column, (title, description) in zip(
+            columns, DISEASE_EDUCATION[index:index + 2]
+        ):
+            with column:
+                with st.container(border=True):
+                    st.markdown(f"### {title}")
+                    st.write(description)
+    st.info("Clinical assessment and care decisions belong with qualified health professionals.")
 
 
 # --------------------------------------------------
@@ -256,7 +472,7 @@ if page == "Dashboard":
     with a:
         metric_card(
             "Dataset Records",
-            str(info["rows"]),
+            str(info.get("rows", "Unavailable")),
             "Available dataset observations"
         )
 
@@ -270,7 +486,7 @@ if page == "Dashboard":
     with c:
         metric_card(
             "Selected Model",
-            str(info["best"]),
+            str(info.get("best", "Unavailable")),
             "Best model according to training evaluation"
         )
 
@@ -316,52 +532,13 @@ if page == "Dashboard":
 # DATASET INFORMATION
 # --------------------------------------------------
 
-elif page == "Dataset Information":
+elif page == "Dataset Intelligence":
 
     st.markdown(
-        '<div class="main-title">Dataset Information</div>',
+        '<div class="main-title">Dataset Intelligence</div>',
         unsafe_allow_html=True
     )
-
-    st.caption("Understanding the dataset used for model training.")
-
-    section_heading("Dataset Details")
-
-    st.write(
-        "**Dataset:** UCI Heart Disease – Cleveland subset"
-    )
-
-    st.write(
-        "**Target:** Presence of heart disease (num > 0)"
-    )
-
-    st.write(
-        "**Purpose:** Classification of cardiovascular-related "
-        "disease status using the available dataset features."
-    )
-
-    st.divider()
-
-    section_heading("Clinical Features")
-
-    feature_data = pd.DataFrame({
-        "Feature": C.FEATURES,
-        "Description": [
-            C.LABELS[f] for f in C.FEATURES
-        ]
-    })
-
-    st.dataframe(
-        feature_data,
-        use_container_width=True,
-        hide_index=True
-    )
-
-    st.divider()
-
-    section_heading("Dataset Class Distribution")
-
-    show_image("class_distribution.png")
+    render_dataset_intelligence()
 
 
 # --------------------------------------------------
@@ -475,7 +652,7 @@ elif page == "Risk Prediction":
         submitted = st.form_submit_button(
             "🫀 Analyse Cardiovascular Risk",
             type="primary",
-            use_container_width=True
+            **_stretch_width_options(st.form_submit_button),
         )
 
     if submitted:
@@ -495,15 +672,22 @@ elif page == "Risk Prediction":
             with result_col:
 
                 st.markdown("### Model output")
-
-                st.subheader(
-                    f"{result['category']} category"
+                category = result["category"]
+                risk_colors = {
+                    "Low": "#35c9a5",
+                    "Moderate": "#e6b84a",
+                    "High": "#ef6675",
+                }
+                st.markdown(
+                    f'<div style="font-size:28px;font-weight:800;color:{risk_colors[category]}">'
+                    f'{category} Risk</div>',
+                    unsafe_allow_html=True,
                 )
 
             with probability_col:
 
                 st.metric(
-                    "Model-estimated probability",
+                    "Model-output probability",
                     f"{result['probability']:.1%}"
                 )
 
@@ -511,9 +695,27 @@ elif page == "Risk Prediction":
                 float(result["probability"])
             )
 
+            low_threshold = C.LOW_RISK_MAX_PROBABILITY
+            moderate_threshold = C.MODERATE_RISK_MAX_PROBABILITY
             st.caption(
-                "This is a model output, not a clinically validated "
-                "personal heart attack risk estimate."
+                "Academic model-output bands (config.py): "
+                f"Low Risk < {low_threshold:.0%}; "
+                f"Moderate Risk ≥ {low_threshold:.0%} and < {moderate_threshold:.0%}; "
+                f"High Risk ≥ {moderate_threshold:.0%}. "
+                "These are configurable research bands, not clinical thresholds."
+            )
+            category_reason = {
+                "Low": f"The output is below the configured {low_threshold:.0%} low-band boundary.",
+                "Moderate": (
+                    f"The output is at least {low_threshold:.0%} and below "
+                    f"{moderate_threshold:.0%}."
+                ),
+                "High": f"The output is at or above the configured {moderate_threshold:.0%} high-band boundary.",
+            }
+            st.write(category_reason[category])
+            st.caption(
+                "This probability is the model's output for this input—not an actual "
+                "clinical cardiovascular-risk percentage or a diagnosis."
             )
 
             st.divider()
@@ -541,7 +743,7 @@ elif page == "Risk Prediction":
 
             st.pyplot(
                 fig,
-                use_container_width=True
+                **_stretch_width_options(st.pyplot),
             )
 
             plt.close(fig)
@@ -571,6 +773,17 @@ elif page == "Risk Prediction":
                     f"(SHAP contribution)."
                 )
 
+            spoken_factors = [
+                f"{C.LABELS[feature]} {('increased' if score > 0 else 'decreased')} "
+                f"the model output by {abs(score) * 100:.2f} percentage points"
+                for feature, score in top_features
+            ]
+            render_voice_assistant(
+                category,
+                float(result["probability"]),
+                spoken_factors,
+            )
+
             st.caption(
                 "SHAP describes model behaviour, not medical cause and effect."
             )
@@ -584,6 +797,24 @@ elif page == "Risk Prediction":
             )
 
             st.exception(error)
+
+
+elif page == "Precautions & Awareness":
+
+    st.markdown(
+        '<div class="main-title">Precautions & Awareness</div>',
+        unsafe_allow_html=True
+    )
+    render_precautions()
+
+
+elif page == "Cardiovascular Education":
+
+    st.markdown(
+        '<div class="main-title">Cardiovascular Education</div>',
+        unsafe_allow_html=True
+    )
+    render_cardiovascular_education()
 
 
 # --------------------------------------------------
@@ -611,7 +842,7 @@ elif page == "Model Performance":
 
         st.dataframe(
             metrics,
-            use_container_width=True,
+            **_stretch_width_options(st.dataframe),
             hide_index=True
         )
 
@@ -694,7 +925,7 @@ elif page == "About Project":
 
     st.dataframe(
         technologies,
-        use_container_width=True,
+        **_stretch_width_options(st.dataframe),
         hide_index=True
     )
 
