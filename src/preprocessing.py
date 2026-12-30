@@ -14,10 +14,23 @@ def download():
         df.to_csv(C.DATA, index=False)
     return C.DATA
 
-def load(path=None):
+def _load_dataset(path=None):
     df = pd.read_csv(path or download(), na_values="?").drop_duplicates()
     df = df.dropna(subset=["num"]).reset_index(drop=True)
+    return df
+
+
+def load(path=None):
+    df = _load_dataset(path)
     return df[C.FEATURES], (df["num"] > 0).astype(int)
+
+
+def load_severity(path=None):
+    df = _load_dataset(path)
+    target = pd.to_numeric(df["num"], errors="raise")
+    if not target.isin(range(5)).all():
+        raise ValueError("Cleveland severity labels must be integers from 0 to 4.")
+    return df[C.FEATURES], target.astype(int)
 
 def split(X, y):
     return train_test_split(X, y, test_size=0.2, stratify=y, random_state=C.SEED)

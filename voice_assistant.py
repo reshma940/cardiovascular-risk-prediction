@@ -15,9 +15,9 @@ def render_voice_assistant(category, probability, factors):
     )
     safe_text = json.dumps(speech_text).replace("<", "\\u003c")
     html = f"""
-        <div style="font-family:Arial,sans-serif;background:#0b1724;color:#e8f5fb;
-                    border:1px solid #1c3a4c;border-radius:12px;padding:12px">
-          <strong style="color:#42d7d0">Voice explanation</strong>
+        <div style="font-family:Arial,sans-serif;background:#f4f1ff;color:#393354;
+                    border:1px solid #ded9f1;border-radius:12px;padding:12px">
+          <strong style="color:#7059c9">Voice explanation</strong>
           <div style="display:flex;gap:8px;margin-top:10px">
             <button id="play">Play</button>
             <button id="stop">Stop</button>
@@ -53,7 +53,7 @@ def render_voice_assistant(category, probability, factors):
             }};
           }}
           for (const button of [playButton, stopButton, replayButton]) {{
-            button.style.cssText = "background:#123848;color:#e8f5fb;border:1px solid #267a82;"
+            button.style.cssText = "background:#fff;color:#51418c;border:1px solid #ded9f1;"
                                  + "border-radius:7px;padding:7px 14px;cursor:pointer";
           }}
         </script>
@@ -62,3 +62,5 @@ def render_voice_assistant(category, probability, factors):
         st.iframe(html, height=128)
     else:
         st.components.v1.html(html, height=128, scrolling=False)
+    with st.expander("Read-along transcript"):
+        st.write(speech_text)

@@ -1,0 +1,105 @@
+{
+  "target": "Cleveland num labels 0-4; research-only severity classes",
+  "rows": 303,
+  "class_counts": {
+    "0": 164,
+    "1": 55,
+    "2": 36,
+    "3": 35,
+    "4": 13
+  },
+  "best_model": "XGBoost",
+  "cv_macro_f1": {
+    "Logistic Regression": 0.28010486346551133,
+    "Decision Tree": 0.23764546643713036,
+    "Random Forest": 0.2755806326290197,
+    "Gradient Boosting": 0.28094269323480686,
+    "XGBoost": 0.2971159527623129
+  },
+  "holdout_accuracy": 0.6065573770491803,
+  "holdout_balanced_accuracy": 0.3506493506493506,
+  "holdout_macro_f1": 0.3424575424575424,
+  "holdout_confusion_matrix": [
+    [
+      30,
+      2,
+      1,
+      0,
+      0
+    ],
+    [
+      6,
+      3,
+      1,
+      1,
+      0
+    ],
+    [
+      1,
+      2,
+      1,
+      3,
+      0
+    ],
+    [
+      0,
+      2,
+      2,
+      3,
+      0
+    ],
+    [
+      0,
+      2,
+      1,
+      0,
+      0
+    ]
+  ],
+  "holdout_classification_report": {
+    "Cleveland class 0": {
+      "precision": 0.8108108108108109,
+      "recall": 0.9090909090909091,
+      "f1-score": 0.8571428571428571,
+      "support": 33.0
+    },
+    "Cleveland class 1": {
+      "precision": 0.2727272727272727,
+      "recall": 0.2727272727272727,
+      "f1-score": 0.2727272727272727,
+      "support": 11.0
+    },
+    "Cleveland class 2": {
+      "precision": 0.16666666666666666,
+      "recall": 0.14285714285714285,
+      "f1-score": 0.15384615384615385,
+      "support": 7.0
+    },
+    "Cleveland class 3": {
+      "precision": 0.42857142857142855,
+      "recall": 0.42857142857142855,
+      "f1-score": 0.42857142857142855,
+      "support": 7.0
+    },
+    "Cleveland class 4": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1-score": 0.0,
+      "support": 3.0
+    },
+    "accuracy": 0.6065573770491803,
+    "macro avg": {
+      "precision": 0.33575523575523575,
+      "recall": 0.3506493506493506,
+      "f1-score": 0.3424575424575424,
+      "support": 61.0
+    },
+    "weighted avg": {
+      "precision": 0.5561216954659579,
+      "recall": 0.6065573770491803,
+      "f1-score": 0.5797153666006125,
+      "support": 61.0
+    }
+  },
+  "clinical_use": false
+}

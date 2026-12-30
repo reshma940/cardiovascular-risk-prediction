@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240" fill="none">
+  <defs>
+    <radialGradient id="orb" cx="0" cy="0" r="1" gradientTransform="matrix(150 165 -165 150 76 54)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F7F1FF"/>
+      <stop offset=".38" stop-color="#D8C8FF"/>
+      <stop offset=".75" stop-color="#A68BF0"/>
+      <stop offset="1" stop-color="#7757D8"/>
+    </radialGradient>
+    <linearGradient id="ribbon" x1="75" x2="186" y1="66" y2="183" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#C9B6FF"/>
+      <stop offset=".5" stop-color="#895FF0"/>
+      <stop offset="1" stop-color="#5837D0"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="78" x2="162" y1="67" y2="144" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#FFF" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="shadow" width="1.5" height="1.5" x="-.25" y="-.2" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+  </defs>
+  <ellipse cx="121" cy="207" fill="#7955D7" fill-opacity=".26" filter="url(#shadow)" rx="71" ry="15"/>
+  <circle cx="120" cy="116" r="89" fill="url(#orb)"/>
+  <circle cx="120" cy="116" r="85" stroke="#FFF" stroke-opacity=".62" stroke-width="2"/>
+  <path d="M75 143c15-30 41-55 71-71 16-9 35-6 44 7 11 15 7 36-9 49l-46 37c-18 15-46 13-59-5-4-5-5-11-1-17Z" fill="url(#ribbon)"/>
+  <path d="M164 95c-15 30-41 55-71 71-16 9-35 6-44-7-11-15-7-36 9-49l46-37c18-15 46-13 59 5 4 5 5 11 1 17Z" fill="#A58AEF" fill-opacity=".88"/>
+  <path d="M82 88c19-20 45-31 70-30" stroke="url(#shine)" stroke-linecap="round" stroke-width="8"/>
+  <ellipse cx="86" cy="74" fill="#FFF" fill-opacity=".58" rx="8" ry="4" transform="rotate(-32 86 74)"/>
+</svg>
