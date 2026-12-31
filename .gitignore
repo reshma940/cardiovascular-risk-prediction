@@ -4,4 +4,7 @@ __pycache__/
 .ipynb_checkpoints/
 .streamlit/secrets.toml
 .env
+data/cardiox_dev.sqlite3
+data/cardiox_dev.sqlite3-shm
+data/cardiox_dev.sqlite3-wal
 ~$*

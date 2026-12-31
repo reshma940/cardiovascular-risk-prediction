@@ -66,10 +66,7 @@ def predict_severity(values: dict):
     probabilities = artifact["model"].predict_proba(row)[0]
     classes = artifact["classes"]
     if len(probabilities) != len(classes):
-        raise ValueError(
-            "Severity model class list does not match its probability output."
-        )
-
+        raise ValueError("Severity model class list does not match its probability output.")
     best_index = max(range(len(classes)), key=lambda index: probabilities[index])
     return {
         "class": int(classes[best_index]),
@@ -94,3 +91,5 @@ def severity_class_guidance(class_label: int) -> str:
         "by a qualified healthcare professional; do not change treatment "
         "based on this model output."
     )
+
+

@@ -1,8 +1,13 @@
 from pathlib import Path
+import os
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT/"data"/"heart.csv"
 MODELS = ROOT/"models"
 RESULTS = ROOT/"reports"/"evaluation_results"
+HOSPITAL_DB = Path(os.environ.get(
+    "CARDIOX_DB_PATH",
+    str(ROOT / "data" / "cardiox_dev.sqlite3"),
+))
 URL = "https://archive.ics.uci.edu/ml/machine-learning-databases/heart-disease/processed.cleveland.data"
 SEED = 42
 LOW_RISK_MAX_PROBABILITY = 0.33

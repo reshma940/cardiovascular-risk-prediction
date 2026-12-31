@@ -8,7 +8,6 @@ import streamlit as st
 
 import config as C
 from src.prediction import (
-    educational_precautions,
     severity_class_guidance,
     severity_model_available,
 )
@@ -35,6 +34,7 @@ _MODEL_CREDITS = {
 }
 _PRIMARY_NAVIGATION = (
     ("Overview", "Overview"),
+    ("Patients", "Patient Registry"),
     ("AI Prediction", "Advanced Prediction"),
     ("Heart Analysis", "Interactive 3D Cardiac Anatomy"),
     ("Dataset Intelligence", "Dataset Intelligence"),
@@ -582,8 +582,8 @@ def render_dashboard_header(
     pages: list[str],
     navigate: Callable[[str], None],
 ) -> None:
-    brand_column, navigation_column, actions_column, profile_column = st.columns(
-        [1.55, 5.35, 1.35, 1.4],
+    brand_column, navigation_column, actions_column = st.columns(
+        [1.55, 6.4, 1.7],
         gap="small",
     )
     with brand_column:
@@ -594,7 +594,7 @@ def render_dashboard_header(
         )
 
     with navigation_column:
-        nav_columns = st.columns([.86, 1.12, 1.18, 1.5, .82], gap="small")
+        nav_columns = st.columns([.82, .88, 1.12, 1.18, 1.5, .82], gap="small")
         for index, (label, target) in enumerate(_PRIMARY_NAVIGATION):
             with nav_columns[index]:
                 st.markdown('<div class="dashboard-nav-label">', unsafe_allow_html=True)
@@ -646,21 +646,6 @@ def render_dashboard_header(
                         on_click=navigate,
                         args=(target,),
                     )
-
-    with profile_column:
-        avatar_column, name_column = st.columns([.5, 1.25], gap="small")
-        with avatar_column:
-            avatar = _svg_data_uri("profile_avatar.svg")
-            st.markdown(
-                f'<img class="dashboard-profile-avatar" src="{avatar}" '
-                'alt="Kevin male demo profile avatar">',
-                unsafe_allow_html=True,
-            )
-        with name_column:
-            with st.popover("Kevin⌄", help="Demo profile", use_container_width=True):
-                st.markdown("#### Kevin")
-                st.caption("Demo administrator profile")
-                st.caption("No account or personal profile data is connected.")
 
     st.markdown('<div class="dashboard-header-divider"></div>', unsafe_allow_html=True)
 
@@ -867,7 +852,7 @@ def render_dashboard_overview(
     )
 
     with left_column:
-        st.markdown('<div class="dashboard-greeting">Good morning, Kevin</div>', unsafe_allow_html=True)
+        st.markdown('<div class="dashboard-greeting">Live patient assessment</div>', unsafe_allow_html=True)
         st.markdown(
             '<div class="dashboard-page-heading"><span>AI Cardiac</span> Intelligence</div>',
             unsafe_allow_html=True,
@@ -918,7 +903,8 @@ def render_dashboard_overview(
                 )
             else:
                 risk_value = round(float(latest_result["probability"]) * 100)
-                category = str(latest_result["category"])
+                assessed_at = latest_result.get("assessed_at")
+                patient_name = latest_result.get("patient_name", "Selected patient")
                 predicted_class = latest_result.get("predicted_class")
                 if predicted_class in (0, 1):
                     class_label = (
@@ -929,13 +915,21 @@ def render_dashboard_overview(
                 else:
                     class_label = "Re-run assessment to refresh the dataset label"
                 st.markdown(
-                    '<div class="dashboard-card-kicker">Latest patient model output</div>'
+                    f'<div class="dashboard-card-kicker">Latest assessment · '
+                    f'{html.escape(str(patient_name))}</div>'
                     f'<div class="dashboard-reading"><strong>{risk_value}%</strong>'
-                    f'<span class="dashboard-badge">{html.escape(category)} band</span></div>'
-                    f'<div class="dashboard-footnote">{class_label} · not a diagnosis</div>'
+                    '<span class="dashboard-badge">Uncalibrated model output</span></div>'
+                    f'<div class="dashboard-footnote">{class_label} · research output, not a diagnosis</div>'
+                    + (
+                        f'<div class="dashboard-footnote">Live session assessment: '
+                        f'{html.escape(str(assessed_at))}</div>'
+                        if assessed_at
+                        else '<div class="dashboard-footnote">Live session assessment</div>'
+                    )
+                    +
                     f'<div class="dashboard-progress"><span style="width:{risk_value}%"></span></div>'
                     '<div class="dashboard-progress-labels"><span>0%</span>'
-                    '<span>100% model probability scale</span></div>',
+                    '<span>uncalibrated score scale</span></div>',
                     unsafe_allow_html=True,
                 )
                 severity = latest_result.get("severity")
@@ -958,11 +952,6 @@ def render_dashboard_overview(
                     st.caption(
                         "Cleveland class model is not trained. Run "
                         "python -m src.train --severity-only."
-                    )
-                for precaution in educational_precautions(category):
-                    st.markdown(
-                        f'<div class="dashboard-footnote">• {html.escape(precaution)}</div>',
-                        unsafe_allow_html=True,
                     )
 
         with st.container(border=True):
@@ -1102,7 +1091,7 @@ def render_dashboard_overview(
                 unsafe_allow_html=True,
             )
             st.markdown(
-                '<div class="dashboard-assistant-greeting">Hi Kevin! I&#39;m</div>'
+                '<div class="dashboard-assistant-greeting">Live assessment I&#39;m</div>'
                 '<div class="dashboard-assistant-title"><span>Voice</span> Assistant</div>'
                 '<div class="dashboard-assistant-subtitle">Listen to your latest model output</div>',
                 unsafe_allow_html=True,
@@ -1124,7 +1113,6 @@ def render_dashboard_overview(
                 )
             else:
                 render_voice_assistant(
-                    result["category"],
                     float(result["probability"]),
                     result.get("factors", []),
                 )

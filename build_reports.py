@@ -9,25 +9,25 @@ import config as C
 
 done = (C.RESULTS/"metrics.csv").exists()
 PENDING = "Pending: run `python -m src.train` and then `python build_reports.py`. No values are stated until measured."
-TITLE = "Explainable Ensemble Learning for Early Detection of Cardiovascular Risk"
+TITLE = "Explainable Logistic Regression for Cardiovascular Risk"
 S = [
-("Abstract", "This project is an academic prototype that estimates the presence of heart disease from 13 clinical and demographic attributes. Logistic Regression, Decision Tree, Random Forest, Gradient Boosting and XGBoost are compared, and SHAP explains global and individual predictions. A Streamlit dashboard presents the outputs. It is not a diagnostic device."),
+("Abstract", "This project is an academic prototype that estimates the presence of heart disease from 13 clinical and demographic attributes using one Logistic Regression classifier. SHAP explains global and individual predictions. A Streamlit dashboard presents the outputs. It is not a diagnostic device."),
 ("Introduction", "Cardiovascular diseases are a leading cause of death worldwide. Machine learning can combine several attributes into one estimate, but users need to see why a model produced it."),
 ("Problem statement", "Build a reproducible, leakage-free and explainable classifier that assigns a record to a Low, Moderate or High category."),
-("Objectives", "Preprocess public data; train and compare five models; select one by cross-validated ROC-AUC; explain predictions with SHAP; deliver a web interface."),
+("Objectives", "Preprocess public data; train one Logistic Regression classifier; evaluate it with cross-validation and a holdout set; explain predictions with SHAP; deliver a web interface."),
 ("Existing system", "Conventional risk scores such as the Framingham general risk profile [8] use a small set of predictors in a fixed statistical form. They are clinically studied but model limited interactions."),
-("Proposed system", "Scikit-learn pipelines join preprocessing and classifier, compare linear, tree and ensemble methods, and attach SHAP explanations. It has not been shown to outperform clinical risk scores."),
-("Literature review", "Detrano et al. [1] studied a probability algorithm for coronary artery disease diagnosis using the source data. Breiman [3] introduced random forests; Friedman [4] gradient boosting; Chen and Guestrin [5] XGBoost. Weng et al. [7] reported that machine learning improved cardiovascular risk prediction on routine UK clinical records. Lundberg and Lee [6] proposed SHAP."),
-("System architecture", "UCI data -> cleaning -> stratified split -> pipeline (impute, encode, scale) -> model training and cross-validation -> evaluation -> saved best model -> SHAP -> Streamlit dashboard."),
-("Methodology", "An 80:20 stratified split with seed 42 is used. Five-fold cross-validation on the training part selects the model; the test part is used only for reporting. Hyperparameters are fixed, not tuned."),
+("Proposed system", "Scikit-learn pipelines join preprocessing and Logistic Regression, then attach SHAP explanations. It has not been shown to outperform clinical risk scores."),
+("Literature review", "Detrano et al. [1] studied a probability algorithm for coronary artery disease diagnosis using the source data. Weng et al. [7] reported that machine learning improved cardiovascular risk prediction on routine UK clinical records. Lundberg and Lee [6] proposed SHAP."),
+("System architecture", "UCI data -> cleaning -> stratified split -> pipeline (impute, encode, scale) -> Logistic Regression training and cross-validation -> evaluation -> saved model -> SHAP -> Streamlit dashboard."),
+("Methodology", "An 80:20 stratified split with seed 42 is used. Five-fold cross-validation evaluates the Logistic Regression model; the test part is used only for reporting."),
 ("Dataset description", "UCI Heart Disease, Cleveland processed file [2], 303 instances, 13 predictors and target num (0 to 4), binarised as num > 0. Licensed CC BY 4.0. Predictors: " + ", ".join(C.LABELS.values()) + "."),
 ("Data preprocessing", "'?' is read as missing; duplicate rows are removed. Numeric features use median imputation and standardisation; categorical features use mode imputation and one-hot encoding. All are fitted on training folds only. Stratification preserves class proportions; no resampling is applied."),
-("Algorithm explanations", "Logistic Regression maps a weighted sum through a sigmoid. A Decision Tree splits data by feature thresholds. Random Forest averages many trees built on bootstrap samples. Gradient Boosting adds shallow trees that correct earlier errors. XGBoost is a regularised, efficient form of boosting."),
-("Implementation details", "Python with pandas, scikit-learn, XGBoost, SHAP, Matplotlib, Seaborn, Streamlit and Joblib. Modules in src/ cover preprocessing, training, evaluation, explanation and prediction. Bands: Low below 0.33, Moderate below 0.66, otherwise High."),
+("Algorithm explanations", "Logistic Regression maps a weighted sum of the preprocessed attributes through a sigmoid function to estimate the binary disease-present probability."),
+("Implementation details", "Python with pandas, scikit-learn, SHAP, Matplotlib, Seaborn, Streamlit and Joblib. Modules in src/ cover preprocessing, training, evaluation, explanation and prediction. Bands: Low below 0.33, Moderate below 0.66, otherwise High."),
 ("SHAP explanations", "SHAP assigns each feature a contribution relative to the average prediction on a training background sample. A permutation explainer works with every model and reports effects on the original 13 features. Positive values raise the estimate. Contributions are not causal effects."),
 ("Advantages and limitations", "Advantages: reproducible, leakage-aware, explainable, easy to demonstrate. Limitations: small single-centre historical data, no external validation or calibration, illustrative bands, and diagnostic data that cannot establish early prediction."),
 ("Future enhancements", "Larger longitudinal cohorts, external validation, calibration, nested cross-validation for tuning, subgroup fairness analysis and clinician review."),
-("Conclusion", "The prototype provides a complete, explainable workflow for comparing classifiers. Performance claims are limited to the measured results in this report, and clinical use would need further validation."),
+("Conclusion", "The prototype provides a complete, explainable workflow for one Logistic Regression classifier. Performance claims are limited to the measured results in this report, and clinical use would need further validation."),
 ]
 REFS = [
 "Detrano, R. et al. (1989). International application of a new probability algorithm for the diagnosis of coronary artery disease. American Journal of Cardiology, 64(5), 304-310.",
@@ -89,16 +89,16 @@ def slide(title, body=None, pic=None):
             q.text = line; q.font.size = P(22); q.space_after = P(14)
     if pic:
         x = s.shapes.add_picture(str(pic), 0, I(1.7), height=I(5.4)); x.left = (p.slide_width - x.width)//2
-slide("Cardiovascular Risk: Explainable Ensembles", [TITLE, "Final-year AIML project", "Academic prototype, not a diagnostic tool"])
-slide("Problem and objectives", ["Estimate heart disease presence from 13 attributes", "Compare baseline, tree and ensemble models", "Explain each prediction"])
+slide("Cardiovascular Risk: Explainable Logistic Regression", [TITLE, "Final-year AIML project", "Academic prototype, not a diagnostic tool"])
+slide("Problem and objectives", ["Estimate heart disease presence from 13 attributes", "Train one Logistic Regression model", "Explain each prediction"])
 slide("Dataset", ["UCI Heart Disease, Cleveland: 303 records", "Target: num > 0", "Source: doi.org/10.24432/C52P4X"])
 slide("Architecture and method", ["Clean, then stratified 80:20 split", "Impute, encode, scale inside each pipeline", "5-fold CV selects the model", "SHAP and Streamlit present results"])
-slide("Models", ["Logistic Regression (baseline)", "Decision Tree, Random Forest", "Gradient Boosting, XGBoost"])
+slide("Model", ["One Logistic Regression classifier", "Preprocessing pipeline", "Binary probability output"])
 slide("Results", [finding])
 if done:
     for f, cap in FIGS[1:]:
         if (C.RESULTS/f).exists(): slide(cap, pic=C.RESULTS/f)
 slide("Limitations and future work", ["Small, historical, single-centre data", "No external validation or calibration", "Next: larger longitudinal cohorts and tuning"])
-slide("Conclusion", ["Complete and explainable comparison workflow", "Clinical use needs further validation"])
+slide("Conclusion", ["Complete and explainable single-model workflow", "Clinical use needs further validation"])
 p.save(C.ROOT/"reports"/"project_presentation.pptx")
 print("Reports built", "with results" if done else "(results pending)")

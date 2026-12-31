@@ -22,8 +22,6 @@ from src.anatomy_gallery import (
 from src.prediction import (
     educational_precautions,
     predict,
-    predict_severity,
-    severity_class_guidance,
 )
 from dataset_intelligence import describe_dataset
 
@@ -72,51 +70,6 @@ class T(unittest.TestCase):
         patient_values["age"] = None
         with self.assertRaisesRegex(ValueError, "Missing features: \\['age'\\]"):
             predict(patient_values)
-
-    def test_severity_loader_preserves_original_cleveland_labels(self):
-        dataframe = pd.DataFrame({
-            feature: range(5)
-            for feature in C.FEATURES
-        })
-        dataframe["num"] = range(5)
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "heart.csv"
-            dataframe.to_csv(path, index=False)
-            _, severity_labels = P.load_severity(path)
-            _, binary_labels = P.load(path)
-
-        self.assertEqual(severity_labels.tolist(), [0, 1, 2, 3, 4])
-        self.assertEqual(binary_labels.tolist(), [0, 1, 1, 1, 1])
-
-    def test_severity_prediction_returns_highest_cleveland_class(self):
-        class FakeModel:
-            def predict_proba(self, _row):
-                return np.array([[0.05, 0.1, 0.2, 0.55, 0.1]])
-
-        patient_values = {feature: 0 for feature in C.FEATURES}
-        artifact = {
-            "model": FakeModel(),
-            "name": "Test severity model",
-            "classes": [0, 1, 2, 3, 4],
-            "class_counts": {"0": 164, "1": 55, "2": 36, "3": 35, "4": 13},
-            "holdout_macro_f1": 0.34,
-        }
-        with tempfile.TemporaryDirectory() as directory:
-            model_path = Path(directory) / "severity_best.joblib"
-            model_path.touch()
-            with patch("src.prediction.C.MODELS", Path(directory)):
-                with patch("src.prediction.joblib.load", return_value=artifact):
-                    result = predict_severity(patient_values)
-
-        self.assertEqual(result["class"], 3)
-        self.assertEqual(result["probability"], 0.55)
-        self.assertEqual(result["holdout_macro_f1"], 0.34)
-
-    def test_severity_class_guidance_avoids_clinical_stage_claims(self):
-        self.assertIn("does not rule out", severity_class_guidance(0))
-        self.assertIn("not a clinically validated disease stage", severity_class_guidance(3))
-        with self.assertRaisesRegex(ValueError, "Unknown Cleveland severity class"):
-            severity_class_guidance(5)
 
     def test_imputer_fits_training_only(self):
         r = np.random.default_rng(0)

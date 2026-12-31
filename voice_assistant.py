@@ -3,12 +3,12 @@ import json
 import streamlit as st
 
 
-def render_voice_assistant(category, probability, factors):
+def render_voice_assistant(probability, factors):
     """Render browser speech controls; audio is generated locally by the browser."""
     spoken_factors = "; ".join(factors) if factors else "No explanation factors are available."
     speech_text = (
-        f"The model output is {category} risk, with a model probability of "
-        f"{probability:.1%}. Important model explanation factors: {spoken_factors}. "
+        f"The uncalibrated model output score is {probability:.1%}. "
+        f"Important model explanation factors: {spoken_factors}. "
         "This is an academic model output, not a medical diagnosis or a measure "
         "of your actual cardiovascular risk. Please consult a qualified health "
         "professional for medical advice."

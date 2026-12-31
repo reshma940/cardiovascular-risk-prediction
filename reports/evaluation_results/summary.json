@@ -11,6 +11,8 @@
     "Decision Tree": 0.7663696609348782,
     "Random Forest": 0.8988305575262097,
     "Gradient Boosting": 0.8699548438678872,
+    "K-Nearest Neighbors": 0.8821320788712093,
+    "Support Vector Machine": 0.8849813632422328,
     "XGBoost": 0.8847882391360653
   }
 }

@@ -21,7 +21,8 @@ def evaluate(models, X, y, info):
         reports.append(f"== {name} ==\n{classification_report(y, pred, zero_division=0)}")
         ConfusionMatrixDisplay.from_predictions(y, pred, ax=ax, colorbar=False); ax.set_title(name)
         RocCurveDisplay.from_predictions(y, prob, name=name, ax=roc)
-    for ax in axes.flat[len(models):]: ax.axis("off")
+    for ax in axes.flat[len(models):]:
+        ax.axis("off")
     plt.figure(fig.number); save("confusion_matrices.png")
     plt.figure(roc.figure.number); roc.plot([0, 1], [0, 1], "k--"); save("roc_curves.png")
     df = pd.DataFrame(rows).round(3)

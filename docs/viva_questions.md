@@ -1,6 +1,6 @@
 # Viva questions and answers
-1. **Why ensembles?** Combining trees can reduce variance (bagging) or bias (boosting). Improvement is checked, not assumed.
-2. **Random Forest vs Gradient Boosting?** Independent trees averaged, versus trees added sequentially to correct errors.
+1. **Why Logistic Regression?** It provides a simple, interpretable binary probability model and a compact baseline for this small academic dataset.
+2. **How is the pipeline protected from leakage?** Imputation, encoding and scaling are fitted within the training folds and applied to holdout data only through the fitted pipeline.
 3. **What is data leakage?** Test information influencing training. Here imputers, encoder and scaler are fitted inside pipelines.
 4. **Why ROC-AUC for selection?** It measures ranking quality across thresholds.
 5. **Why is recall important?** Low recall means missed disease cases.

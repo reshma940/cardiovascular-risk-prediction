@@ -1,6 +1,8 @@
 
 import html
 import json
+import sqlite3
+from datetime import datetime, timezone
 import streamlit as st
 import pandas as pd
 import numpy as np
@@ -17,12 +19,12 @@ from src.anatomy_gallery import (
     CORONARY_NARROWING_IMAGE,
 )
 from src.prediction import (
-    educational_precautions,
     predict,
     predict_severity,
     severity_class_guidance,
     severity_model_available,
 )
+from src import hospital_store
 from src.dashboard import (
     dashboard_styles,
     render_anatomical_model,
@@ -342,6 +344,12 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+hospital_store.initialize_database()
+st.warning(
+    "Development prototype only. The local database is not encrypted; use "
+    "synthetic or de-identified data, never real patient records."
+)
+
 
 # =====================================================
 # 2. COMMON FUNCTIONS
@@ -601,6 +609,7 @@ def render_interactive_heart_anatomy(highlight_structure=None):
 
 pages = [
     "Overview",
+    "Patient Registry",
     "Advanced Prediction",
     "Explainable AI Center",
     "ECG Image Analysis",
@@ -632,8 +641,95 @@ data = get_dataset()
 # =====================================================
 
 if page == "Overview":
+    counts = hospital_store.dashboard_counts(hospital_store.LOCAL_USER)
+    count_columns = st.columns(2)
+    count_columns[0].metric("REGISTERED PATIENTS", counts["patients"])
+    count_columns[1].metric("SAVED ASSESSMENTS", counts["assessments"])
     render_dashboard_overview(data, model_available(), open_page, pages)
 
+
+elif page == "Patient Registry":
+    hero("PATIENT REGISTRY", "Local development patient registration and management")
+    st.warning(
+        "Use synthetic or de-identified records only. This local SQLite store is "
+        "not encrypted or approved for real patient data."
+    )
+
+    st.markdown("### Register a patient")
+    with st.form("patient_registration", clear_on_submit=True):
+        patient_name = st.text_input("Patient name", max_chars=200)
+        dob_text = st.text_input("Date of birth (YYYY-MM-DD)")
+        patient_sex = st.selectbox(
+            "Sex recorded for patient",
+            ["Female", "Male", "Other", "Unknown"],
+            index=None,
+            placeholder="Select",
+        )
+        contact = st.text_input("Contact information")
+        medical_history = st.text_area("Medical history")
+        previous_cvd = st.selectbox(
+            "Previous cardiovascular condition", ["Unknown", "No", "Yes"]
+        )
+        diabetes = st.selectbox("Known diabetes", ["Unknown", "No", "Yes"])
+        hypertension = st.selectbox(
+            "Hypertension history", ["Unknown", "No", "Yes"]
+        )
+        smoking_history = st.selectbox(
+            "Smoking history",
+            ["Unknown", "Never", "Former", "Current"],
+        )
+        medications = st.text_area("Current medications (documented)")
+        register_submitted = st.form_submit_button("Register patient")
+
+    if register_submitted:
+        try:
+            patient_id = hospital_store.register_patient(
+                {
+                    "full_name": patient_name,
+                    "date_of_birth": dob_text.strip(),
+                    "sex": patient_sex,
+                    "contact": contact,
+                    "medical_history": medical_history,
+                    "previous_cvd": previous_cvd,
+                    "diabetes": diabetes,
+                    "hypertension": hypertension,
+                    "smoking_history": smoking_history,
+                    "medications": medications,
+                },
+                hospital_store.LOCAL_USER,
+            )
+            st.success(f"Patient registered. ID: {patient_id}")
+        except (ValueError, sqlite3.Error) as error:
+            st.error(f"Patient registration failed: {error}")
+
+    st.divider()
+    st.markdown("### Search registered patients")
+    patient_search = st.text_input("Search by patient name or ID")
+    patient_records = hospital_store.list_patients(
+        hospital_store.LOCAL_USER,
+        search=patient_search,
+    )
+    if patient_records:
+        st.dataframe(
+            pd.DataFrame(patient_records)[
+                ["patient_id", "full_name", "age", "sex", "registered_at"]
+            ],
+            hide_index=True,
+            use_container_width=True,
+        )
+        patient_by_id = {patient["patient_id"]: patient for patient in patient_records}
+        selected_patient_record = st.selectbox(
+            "Open patient record",
+            list(patient_by_id),
+            format_func=lambda patient_id: (
+                f"{patient_by_id[patient_id]['full_name']} · {patient_id[:8]}"
+            ),
+            key="registry_patient_detail",
+        )
+        with st.expander("Patient record details"):
+            st.json(patient_by_id[selected_patient_record])
+    else:
+        st.info("No matching patient records.")
 
 # =====================================================
 # 5. ADVANCED PREDICTION
@@ -647,12 +743,66 @@ elif page == "Advanced Prediction":
     )
 
     st.markdown("### Patient Attribute Input")
+    st.caption(
+        "Live patient assessment: enter current measurements and submit the form "
+        "to generate a prediction from this session."
+    )
 
     education_card(
         "Model input fields",
-        "Enter the 13 attributes expected by your existing "
-        "Cleveland-trained model.",
+        "Enter the 13 current patient attributes expected by the trained "
+        "Cleveland-based model.",
     )
+
+    patient_records = hospital_store.list_patients(hospital_store.LOCAL_USER)
+    if not patient_records:
+        st.info("Register a patient before creating an assessment.")
+        if st.button("Open Patient Registry"):
+            open_page("Patient Registry")
+            st.rerun()
+        st.stop()
+
+    patients_by_id = {patient["patient_id"]: patient for patient in patient_records}
+    patient_id = st.selectbox(
+        "Patient",
+        list(patients_by_id),
+        index=None,
+        placeholder="Select a patient",
+        format_func=lambda value: (
+            f"{patients_by_id[value]['full_name']} · {value[:8]}"
+            if value is not None
+            else "Select a patient"
+        ),
+        key="assessment_patient",
+    )
+    if patient_id is None:
+        st.info("Select the patient whose current measurements are being entered.")
+        st.stop()
+    selected_patient = patients_by_id[patient_id]
+    current_patient_age = selected_patient["age"]
+    if selected_patient["sex"] not in {"Female", "Male"}:
+        st.error(
+            "The current model only supports its existing Female/Male feature "
+            "encoding. No prediction will be generated for this patient record."
+        )
+        st.stop()
+    if current_patient_age not in range(29, 78):
+        st.error(
+            "This model was trained on ages 29-77. It cannot provide an "
+            "assessment for this patient's age."
+        )
+        st.stop()
+
+    previous_assessment = hospital_store.get_latest_assessment(
+        patient_id,
+        hospital_store.LOCAL_USER,
+    )
+    previous_values = (
+        previous_assessment["values"]
+        if previous_assessment is not None
+        else {}
+    )
+    previous_context = previous_values.get("_context", {})
 
     choices = {
         "sex": {
@@ -699,7 +849,12 @@ elif page == "Advanced Prediction":
         "ca":(0,3)
     }
 
-    with st.form("prediction_form"):
+    st.caption(
+        f"Patient ID: {patient_id} · Current age from date of birth: "
+        f"{current_patient_age}."
+    )
+
+    with st.form(f"prediction_form_{patient_id}"):
 
         values = {}
         cols = st.columns(3)
@@ -708,13 +863,48 @@ elif page == "Advanced Prediction":
 
             with cols[i % 3]:
 
-                if feature in choices:
+                if feature == "age":
+                    values[feature] = st.number_input(
+                        feature_name(feature),
+                        min_value=29,
+                        max_value=77,
+                        value=current_patient_age,
+                        disabled=True,
+                        key=f"assessment_{patient_id}_{feature}",
+                    )
 
+                elif feature == "sex":
+                    sex_code = choices["sex"][selected_patient["sex"]]
+                    st.selectbox(
+                        feature_name(feature),
+                        list(choices[feature].keys()),
+                        index=sex_code,
+                        disabled=True,
+                        key=f"assessment_{patient_id}_{feature}",
+                    )
+                    values[feature] = sex_code
+
+                elif feature in choices:
+
+                    previous_code = previous_values.get(feature)
+                    previous_label = next(
+                        (
+                            label
+                            for label, code in choices[feature].items()
+                            if code == previous_code
+                        ),
+                        None,
+                    )
                     selected = st.selectbox(
                         feature_name(feature),
                         list(choices[feature].keys()),
-                        index=None,
+                        index=(
+                            list(choices[feature].keys()).index(previous_label)
+                            if previous_label is not None
+                            else None
+                        ),
                         placeholder="Select an option",
+                        key=f"assessment_{patient_id}_{feature}",
                     )
 
                     values[feature] = (
@@ -731,7 +921,13 @@ elif page == "Advanced Prediction":
                         feature_name(feature),
                         min_value=minimum,
                         max_value=maximum,
-                        value=None,
+                        value=(
+                            float(previous_values[feature])
+                            if feature in previous_values
+                            and previous_values[feature] is not None
+                            else None
+                        ),
+                        key=f"assessment_{patient_id}_{feature}",
                     )
 
         st.divider()
@@ -742,9 +938,9 @@ elif page == "Advanced Prediction":
             """
             <div class="education-card">
                 <strong>Optional context — not model inputs</strong>
-                <p>The existing binary and Cleveland 0-4 models use only the
-                13 attributes above. These optional values do not affect
-                either prediction.</p>
+                <p>The trained model uses only the 13 attributes above. These
+                optional values are recorded as context and do not affect
+                the model output.</p>
             </div>
             """,
             unsafe_allow_html=True,
@@ -754,38 +950,65 @@ elif page == "Advanced Prediction":
 
         with x:
             hba1c = st.number_input(
-                "HbA1c (%)",3.0,20.0,value=None
+                "HbA1c (%)",3.0,20.0,
+                value=previous_context.get("HbA1c"),
+                key=f"assessment_{patient_id}_hba1c",
             )
 
             triglycerides = st.number_input(
-                "Triglycerides (mg/dL)",20,1500,value=None
+                "Triglycerides (mg/dL)",20,1500,
+                value=previous_context.get("Triglycerides"),
+                key=f"assessment_{patient_id}_triglycerides",
             )
 
         with y:
             previous_cvd = st.selectbox(
                 "Previous Cardiovascular Disease",
                 ["Not reported","Reported","Unknown"],
-                index=None,
+                index=(
+                    ["Not reported","Reported","Unknown"].index(
+                        previous_context["Previous CVD"]
+                    )
+                    if previous_context.get("Previous CVD") in ["Not reported","Reported","Unknown"]
+                    else None
+                ),
                 placeholder="Optional",
+                key=f"assessment_{patient_id}_previous_cvd",
             )
 
             smoking = st.selectbox(
                 "Smoking Status",
                 ["Never","Former","Current","Unknown"],
-                index=None,
+                index=(
+                    ["Never","Former","Current","Unknown"].index(
+                        previous_context["Smoking"]
+                    )
+                    if previous_context.get("Smoking") in ["Never","Former","Current","Unknown"]
+                    else None
+                ),
                 placeholder="Optional",
+                key=f"assessment_{patient_id}_smoking",
             )
 
         with z:
             activity = st.selectbox(
                 "Physical Activity",
                 ["Low","Moderate","High","Unknown"],
-                index=None,
+                index=(
+                    ["Low","Moderate","High","Unknown"].index(
+                        previous_context["Physical Activity"]
+                    )
+                    if previous_context.get("Physical Activity") in ["Low","Moderate","High","Unknown"]
+                    else None
+                ),
                 placeholder="Optional",
+                key=f"assessment_{patient_id}_activity",
             )
 
             lifestyle = st.text_input(
-                "Additional Lifestyle Information"
+                "Additional Lifestyle Information",
+                value=previous_context.get("Lifestyle", ""),
+                key=f"assessment_{patient_id}_lifestyle",
             )
 
         submitted = st.form_submit_button(
@@ -805,6 +1028,7 @@ elif page == "Advanced Prediction":
             "Physical Activity":activity,
             "Lifestyle":lifestyle
         }
+        assessment_context = dict(st.session_state["cardiox_context"])
 
         missing_features = [
             feature
@@ -836,7 +1060,22 @@ elif page == "Advanced Prediction":
                     if severity_model_available()
                     else None
                 )
-
+                result["assessed_at"] = datetime.now(timezone.utc).isoformat()
+                result["patient_id"] = patient_id
+                result["patient_name"] = selected_patient["full_name"]
+                assessment_id = hospital_store.save_assessment(
+                    patient_id,
+                    hospital_store.LOCAL_USER,
+                    {**values, "_context": assessment_context},
+                    {
+                        "probability": result["probability"],
+                        "predicted_class": result["predicted_class"],
+                        "model": result["model"],
+                        "severity": result["severity"],
+                        "assessed_at": result["assessed_at"],
+                    },
+                )
+                result["assessment_id"] = assessment_id
                 st.session_state["last_result"] = result
                 st.session_state["last_values"] = values
 
@@ -844,7 +1083,7 @@ elif page == "Advanced Prediction":
 
                 st.markdown("## Prediction Intelligence Report")
 
-                a,b,c,d,e = st.columns(5)
+                a,b,c,d = st.columns(4)
 
                 a.metric(
                     "BINARY DATASET LABEL",
@@ -852,32 +1091,28 @@ elif page == "Advanced Prediction":
                 )
 
                 b.metric(
-                    "CLEVELAND CLASS 0-4",
+                    "MODEL",
+                    result["model"],
+                )
+
+                c.metric(
+                    "RESEARCH CLASS 0-4",
                     str(result["severity"]["class"])
                     if result["severity"] is not None
                     else "Not trained",
                 )
 
-                c.metric(
-                    "RISK PROBABILITY BAND",
-                    result["category"],
-                )
-
                 d.metric(
-                    "BINARY PROBABILITY",
+                    "UNCALIBRATED MODEL OUTPUT",
                     f'{result["probability"]:.2%}'
-                )
-
-                e.metric(
-                    "MODEL",
-                    result["model"]
                 )
 
                 st.caption(
                     "The model was trained to predict the Cleveland dataset label "
-                    "(num = 0 versus num > 0). This is not a diagnosis and does "
-                    "not validated for screening or early detection. Cleveland "
-                    "classes 0-4 are separate research labels, not clinical stages."
+                    "(num = 0 versus num > 0). This score is not calibrated, is "
+                    "not an individual clinical risk, and is not validated for "
+                    "screening or diagnosis. Cleveland classes 0-4 are research "
+                    "labels, not clinical stages."
                 )
                 if result["severity"] is None:
                     st.warning(
@@ -899,14 +1134,16 @@ elif page == "Advanced Prediction":
                         f"class had {smallest_class} source records. Not validated "
                         "for screening or early detection."
                     )
+                st.caption(
+                    f"Assessment ID: {assessment_id} · Saved at "
+                    f"{result['assessed_at']} · Model: {result['model']}"
+                )
                 st.markdown("### General precautions for this model output")
                 education_card(
-                    "How to interpret this guidance",
-                    "Educational follow-up based on the model-output category; "
-                    "this category is not a clinical assessment.",
+                    "Clinical use",
+                    "This research score is not calibrated, clinically validated, "
+                    "or a diagnosis. It must not be used by itself to make care decisions.",
                 )
-                for precaution in educational_precautions(result["category"]):
-                    education_card("Precaution", precaution)
 
                 probability = float(result["probability"])
 
@@ -914,7 +1151,7 @@ elif page == "Advanced Prediction":
                     mode="gauge+number",
                     value=probability*100,
                     number={"suffix":"%"},
-                    title={"text":"Model Output Probability"},
+                    title={"text":"Uncalibrated Research Model Score"},
                     gauge={
                         "axis":{"range":[0,100]},
                         "bar":{"color":"#29c5d8"},
@@ -953,7 +1190,7 @@ elif page == "Advanced Prediction":
                 with st.expander("Additional contextual information"):
                     st.json(st.session_state["cardiox_context"])
 
-            except Exception as e:
+            except (ValueError, FileNotFoundError, PermissionError, OSError, sqlite3.Error) as e:
                 st.error(f"Prediction error: {e}")
 
 
@@ -1474,6 +1711,23 @@ elif page == "Dataset Intelligence":
         st.warning("Dataset unavailable.")
 
     else:
+        st.markdown(
+            "This project uses the historical UCI Heart Disease Cleveland dataset "
+            "for research and model training. It is not live hospital data and "
+            "does not represent current patients."
+        )
+        st.markdown(
+            "Source: [UCI Machine Learning Repository — Heart Disease]"
+            "(https://doi.org/10.24432/C52P4X) · License: CC BY 4.0."
+        )
+        if C.DATA.is_file():
+            st.download_button(
+                "Download the project dataset (CSV)",
+                data=C.DATA.read_bytes(),
+                file_name="heart.csv",
+                mime="text/csv",
+                help="Downloads the existing public research dataset; no patient records are added.",
+            )
 
         a,b,c,d = st.columns(4)
 
@@ -1555,7 +1809,7 @@ elif page == "Model Performance":
 
     hero(
         "MODEL PERFORMANCE LAB",
-        "Machine Learning Evaluation and Comparison"
+        "Single-Model Machine Learning Evaluation"
     )
 
     metrics_file = C.RESULTS / "metrics.csv"
@@ -1652,6 +1906,7 @@ elif page == "Model Performance":
         )
 
 
+
 # =====================================================
 # 11. PRECAUTIONS AND AWARENESS
 # =====================================================
@@ -1742,32 +1997,16 @@ elif page == "Precautions & Awareness":
     </style>
     """, unsafe_allow_html=True)
 
-    latest_result = st.session_state.get("last_result")
-    if latest_result is not None:
-        latest_category = latest_result["category"]
-        st.markdown(
-            f"### Guidance for your latest model output: {latest_category}"
-        )
-        st.caption(
-            "This is general educational follow-up, not a diagnosis or "
-            "individualized medical advice."
-        )
-        for precaution in educational_precautions(latest_category):
-            st.markdown(
-                f'<div class="awareness-card"><p>{precaution}</p></div>',
-                unsafe_allow_html=True,
-            )
-    else:
-        st.markdown(
-            """
-            <div class="awareness-card">
-                <p><strong>Result-related precautions</strong><br>
-                Generate a model prediction to see general educational
-                precautions related to its output category.</p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+    st.markdown(
+        """
+        <div class="awareness-card">
+            <p><strong>General health information</strong><br>
+            This educational content is not generated from model scores and
+            does not replace clinical assessment.</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
     topic = st.selectbox(
         "Choose an awareness topic",
@@ -1968,7 +2207,7 @@ elif page == "Project Architecture":
 
         "03 — Machine Learning":(
             "Logistic Regression, Decision Tree, Random Forest, "
-            "Gradient Boosting and Stacking."
+            "Gradient Boosting, K-Nearest Neighbors, SVM and XGBoost."
         ),
 
         "04 — Model Evaluation":(
@@ -2002,7 +2241,7 @@ elif page == "Project Architecture":
     pipeline = [
         "Cardiovascular Dataset",
         "Data Preprocessing",
-        "Machine Learning Models",
+        "Logistic Regression Model",
         "Prediction",
         "SHAP Explainability",
         "Interactive Dashboard"
